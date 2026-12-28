@@ -35,9 +35,18 @@ nav{display:flex;gap:28px}.call{font-weight:600;white-space:nowrap}.lev .end,.a.
 .ask{position:relative;max-width:min(620px,46vw);margin-top:44px}.ask label{font-weight:600;display:block}
 .ask input{display:block;width:100%;border:0;border-bottom:4px solid var(--ink);background:none;font-size:clamp(1.75rem,2.7vw,2.5rem);padding:6px 0 10px;border-radius:0;outline-offset:8px}
 .ask input::placeholder{color:var(--ink);opacity:.62}
-.res{position:absolute;left:0;right:0;top:calc(100% + 10px);background:var(--white);padding:10px 0;z-index:5;max-height:min(330px,40svh);overflow:auto;overscroll-behavior:contain}
-.res a{display:block;padding:9px 20px;font-weight:500;text-decoration:none}.res li a:hover,.res li a:focus-visible{background:var(--lav-200);outline-offset:-3px}
-.res p{padding:10px 20px}.res p a{display:inline;padding:0;text-decoration:underline}
+.ask input:focus{outline:0;box-shadow:0 5px var(--coral)}
+/* asking: the question takes the headline's place and every condition is set below it as running type */
+.hero h1,.hero .lead,.try{transition:opacity .25s}.ask{transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.asking h1,.asking .lead,.asking .try{opacity:0;pointer-events:none}.asking .try a{visibility:hidden}.asking .ask{transform:translateY(var(--up,0));z-index:4}
+.shut{display:none;position:absolute;right:0;top:0;border:0;background:none;padding:0;text-decoration:underline;text-underline-offset:.2em}.asking .shut{display:block}
+.res{position:absolute;left:0;right:0;top:calc(100% + 30px)}
+.res ul{display:flex;flex-wrap:wrap;gap:0 .85em;font:500 clamp(1.4375rem,2.05vw,2rem)/1.2 var(--display);letter-spacing:-.03em}
+.res li{animation:in .4s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:calc(var(--n)*16ms)}
+.res li a{display:block;padding:5px 0;text-decoration:underline;text-decoration-color:transparent;text-decoration-thickness:4px;text-underline-offset:.16em;transition:color .2s,text-decoration-color .2s}
+.res li.off a{color:#6b5d8f}.res li.best a,.res li a:hover,.res li a:focus-visible{color:var(--ink);text-decoration-color:var(--coral)}
+.res p{font-size:1.25rem;line-height:1.4;padding-bottom:18px}.res .now{font-size:1.5rem;font-weight:500}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
 .try{margin-top:18px;color:var(--ink)}
 
 .care{background:var(--lav-50);padding:clamp(170px,17vw,260px) 0 clamp(120px,11vw,180px)}
@@ -91,4 +100,5 @@ footer{background:var(--ink);color:var(--lav-200);padding:64px 0 72px}footer .in
 footer .in{grid-template-columns:1fr 1fr}}
 @media(max-width:360px){.logo b{display:none}}
 @media(max-width:480px){footer .in{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media(max-width:900px){.thread{transition:opacity .3s}.page:has(.asking) .thread{opacity:.12}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}

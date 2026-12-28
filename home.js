@@ -40,7 +40,7 @@ const lenAt=Y=>{let l=0,h=maxY.length-1;while(l<h){const m=(l+h+1)>>1;maxY[m]<=Y
 const clamp=v=>Math.max(0,Math.min(1,v)),ease=v=>v*v*(3-2*v);
 const frame=t=>{
   raf=0;const dt=Math.min(120,t-tp||16);tp=t;const vh=innerHeight,sy=scrollY,end=sy+vh>=document.documentElement.scrollHeight-4;
-  const u=clamp((sy-Math.max(0,c.y-vh*.55))/(vh*.62));
+  const u=Math.max(window.loose||0,clamp((sy-Math.max(0,c.y-vh*.55))/(vh*.62)));
   let ta=calm?0:K*ease(u),tb=calm?L:K+(end?L-K:(lenAt(sy+vh*.82)-K)*clamp(sy/(vh*.25)));
   if(intro<1){t0||=t;intro=clamp((t-t0)/2000);if(sy>vh)intro=1}
   const s=q=>calm?1:1-Math.exp(-dt/q);a+=(ta-a)*s(140);b+=(tb-b)*s(210);if(Math.abs(ta-a)<.5)a=ta;if(Math.abs(tb-b)<.5)b=tb;
@@ -64,18 +64,24 @@ document.fonts?.ready.then(build);
 {const f=$('.ask'),q=$('#q'),box=$('.res'),items=$$('.res li'),none=$('.none'),now=$('.now'),st=$('#qs');
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g,'').trim();
 const urgent=/suicid|kill (my|him|her)|self ?harm|hurt(ing)? myself|want to die|end my life|overdose/;
-const find=()=>{const v=norm(q.value),w=v.split(' ').filter(x=>x.length>1&&!/^(my|the|is|am|im|to|and|of|have|has|with|cant|not|in|it|he|she|we|they|feel|feeling|always)$/.test(x));let n=0;
-  const u=urgent.test(v);now.hidden=!u;
-  const sc=items.map(li=>{const l=li.firstChild,name=norm(l.textContent),k=norm(l.dataset.k);if(!v)return[li,1];let s=(name.includes(v)?6:0)+(k.includes(v)?5:0);for(const x of w)s+=(name.split(' ').some(y=>y.startsWith(x))?3:0)+(k.split(' ').some(y=>y.startsWith(x)||x.length>4&&y.length>4&&x.startsWith(y))?1:0);return[li,s]});
-  if(v)sc.sort((x,y)=>y[1]-x[1]);const ul=$('ul',box),src=v?sc:items.map(l=>[l,1]);
-  src.forEach(([li,s],i)=>{li.hidden=!s||v&&i>5;if(!li.hidden)n++;ul.append(li)});
-  none.hidden=!!n||u;st.textContent=v?(n?n+' pages found':'No page found'):''};
-const open=()=>{find();box.hidden=false},shut=()=>box.hidden=true;
+const hero=$('.hero'),ul=$('ul',box);items.forEach((l,i)=>l.style.setProperty('--n',i));
+const loosen=v=>{window.loose=v;dispatchEvent(new Event('scroll'))}; // the closer the match, the looser the knot
+const find=()=>{const v=norm(q.value),w=v.split(' ').filter(x=>x.length>1&&!/^(my|the|is|am|im|to|and|of|have|has|with|cant|not|in|it|he|she|we|they|feel|feeling|always)$/.test(x));
+  const u=urgent.test(v);now.hidden=!u;ul.hidden=u;
+  const sc=items.map(li=>{const l=li.firstChild,name=norm(l.textContent),k=norm(l.dataset.k);if(!v)return[li,0];let s=(name.includes(v)?6:0)+(k.includes(v)?5:0);for(const x of w)s+=(name.split(' ').some(y=>y.startsWith(x))?3:0)+(k.split(' ').some(y=>y.startsWith(x)||x.length>4&&y.length>4&&x.startsWith(y))?1:0);return[li,s]});
+  sc.sort((x,y)=>y[1]-x[1]);const n=sc.filter(x=>x[1]).length,from=new Map(items.map(l=>[l,l.getBoundingClientRect()]));
+  sc.forEach(([li,s],i)=>{li.classList.toggle('off',!!v&&!s);li.classList.toggle('best',!!n&&!i);if(ul.children[i]!==li)ul.insertBefore(li,ul.children[i])});
+  if(!calm&&!box.hidden)for(const l of items){const a=from.get(l),b=l.getBoundingClientRect(),x=a.left-b.left,y=a.top-b.top;if(a.width&&(x||y))l.animate([{transform:`translate(${x}px,${y}px)`},{transform:'none'}],{duration:420,easing:'cubic-bezier(.2,.7,.2,1)'})}
+  none.hidden=!v||!!n||u;st.textContent=v&&!u?(n?`${n} match${n>1?'es':''}. First: ${sc[0][0].textContent}`:'No page found'):'';
+  loosen(u||!n?0:.25+.5/n)};
+const open=()=>{if(!hero.classList.contains('asking')){hero.style.setProperty('--up',$('h1',hero).offsetTop-f.offsetTop+'px');hero.classList.add('asking')}find();box.hidden=false};
+const shut=()=>{box.hidden=true;hero.classList.remove('asking');loosen(0)};
 q.addEventListener('focus',open);q.addEventListener('input',open);
-f.addEventListener('focusout',e=>{if(!f.contains(e.relatedTarget))setTimeout(shut,120)});
-f.addEventListener('submit',e=>{e.preventDefault();const l=$$('.res li:not([hidden]) a')[0];if(q.value.trim()&&l&&now.hidden)location.href=l.href;else open()});
-f.addEventListener('keydown',e=>{const l=$$('.res li:not([hidden]) a'),i=l.indexOf(document.activeElement);if(e.key==='Escape'){q.focus();shut()}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(box.hidden)open();const n=i+(e.key==='ArrowDown'?1:-1);n<0?q.focus():l[Math.min(n,l.length-1)]?.focus()}});
-box.addEventListener('mousedown',e=>{if(!e.target.closest('a'))e.preventDefault()})}
+f.addEventListener('focusout',e=>{if(!f.contains(e.relatedTarget)&&document.hasFocus())shut()});
+$('.shut').addEventListener('click',()=>{q.value='';q.blur();document.activeElement.blur();shut()});
+f.addEventListener('submit',e=>{e.preventDefault();const l=$('.res .best a');if(l&&now.hidden)location.href=l.href;else open()});
+f.addEventListener('keydown',e=>{const l=$$('.res li:not(.off) a'),i=l.indexOf(document.activeElement);if(e.key==='Escape'){q.blur();document.activeElement.blur();shut()}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(box.hidden)open();const n=i+(e.key==='ArrowDown'?1:-1);n<0?q.focus():l[Math.min(n,l.length-1)]?.focus()}});
+box.addEventListener('mousedown',e=>e.preventDefault())}
 
 /* people */
 {const im=$('.people figure img'),[n,r,f]=['b','span','em'].map(s=>$('.people figcaption '+s)),B=$$('.who button');let w;
